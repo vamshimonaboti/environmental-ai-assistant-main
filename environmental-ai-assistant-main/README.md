@@ -256,7 +256,7 @@ Make sure you have:
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/adil-998/environmental-ai-assistant.git
+git clone https://github.com/vamshimonaboti/environmental-ai-assistant.git
 
 cd environmental-ai-assistant
 ```
@@ -584,13 +584,7 @@ This project is currently available under the **MIT License**.
 
 ## 👨‍💻 Author
 
-**Adil**
-
-GitHub:
-https://github.com/adil-998
-
-Project:
-https://github.com/adil-998/environmental-ai-assistant
+**Vamshi**
 
 ---
 
