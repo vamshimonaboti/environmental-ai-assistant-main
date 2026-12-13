@@ -557,7 +557,7 @@ A typical workflow:
 ```bash
 # Fork the repository
 
-git clone https://github.com/adil-998/environmental-ai-assistant.git
+
 
 # Create a feature branch
 git checkout -b feature/my-feature
