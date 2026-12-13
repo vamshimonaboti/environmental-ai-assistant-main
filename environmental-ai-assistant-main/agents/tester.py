@@ -1,0 +1,2 @@
+a={'question': 'What is the average temperature? Answer quickly using the climate data use the  tool and answer about the data .', 'answer': 'The average temperature across the retrieved data points is **≈\u202f30.57\u202f°C**.'}
+print(a['answer'])

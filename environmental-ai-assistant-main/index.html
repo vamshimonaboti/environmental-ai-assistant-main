@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Environmental AI Assistant</title>
+<style>
+  :root{
+    --bg: #0a0f0d;
+    --bg-alt: #0d1512;
+    --panel: rgba(255,255,255,0.035);
+    --panel-border: rgba(255,255,255,0.08);
+    --forest: #0f3d2e;
+    --emerald: #22c55e;
+    --emerald-2: #34d399;
+    --mint: #a7f3d0;
+    --teal: #2dd4bf;
+    --off-white: #eef4f0;
+    --muted: #8fa89b;
+    --charcoal: #111815;
+    --radius-lg: 22px;
+    --radius-md: 16px;
+    --radius-sm: 10px;
+    --ease: cubic-bezier(.22,1,.36,1);
+  }
+
+  *{ box-sizing:border-box; }
+  html{ scroll-behavior:smooth; }
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--off-white);
+    font-family:'Segoe UI', -apple-system, BlinkMacSystemFont, 'Inter', Roboto, Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+    position:relative;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ animation-duration:0.001ms !important; animation-iteration-count:1 !important; transition-duration:0.001ms !important; }
+  }
+
+  /* ---------- Background ---------- */
+  .bg{
+    position:fixed; inset:0; z-index:-2; overflow:hidden; background:var(--bg);
+  }
+  .bg::before{
+    content:'';
+    position:absolute; inset:0;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+    background-size:64px 64px;
+    mask-image: radial-gradient(ellipse 80% 60% at 50% 20%, black 40%, transparent 90%);
+  }
+  .orb{
+    position:absolute; border-radius:50%; filter:blur(90px); opacity:0.55;
+    animation:drift 22s ease-in-out infinite;
+  }
+  .orb1{ width:520px; height:520px; top:-160px; left:-120px; background:radial-gradient(circle, rgba(34,197,94,0.35), transparent 70%); }
+  .orb2{ width:460px; height:460px; bottom:-140px; right:-100px; background:radial-gradient(circle, rgba(45,212,191,0.28), transparent 70%); animation-delay:-8s; }
+  .orb3{ width:380px; height:380px; top:35%; left:55%; background:radial-gradient(circle, rgba(16,64,45,0.4), transparent 70%); animation-delay:-14s; }
+
+  @keyframes drift{
+    0%,100%{ transform:translate(0,0) scale(1); }
+    50%{ transform:translate(30px,-24px) scale(1.06); }
+  }
+
+  .particles{ position:absolute; inset:0; }
+  .dot{
+    position:absolute; width:3px; height:3px; border-radius:50%;
+    background:rgba(167,243,208,0.5);
+    animation:float-up linear infinite;
+  }
+  @keyframes float-up{
+    from{ transform:translateY(0); opacity:0; }
+    10%{ opacity:0.8; }
+    90%{ opacity:0.4; }
+    to{ transform:translateY(-100vh); opacity:0; }
+  }
+
+  /* ---------- Layout shell ---------- */
+  .wrap{ max-width:1180px; margin:0 auto; padding:0 28px; }
+
+  /* ---------- Header ---------- */
+  header{
+    position:sticky; top:0; z-index:50;
+    backdrop-filter:blur(16px) saturate(140%);
+    background:rgba(10,15,13,0.55);
+    border-bottom:1px solid rgba(255,255,255,0.06);
+  }
+  .nav{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:18px 28px; max-width:1180px; margin:0 auto;
+  }
+  .brand{ display:flex; align-items:center; gap:12px; }
+  .brand-mark{
+    width:38px; height:38px; border-radius:11px;
+    background:linear-gradient(135deg, var(--emerald), var(--teal));
+    display:flex; align-items:center; justify-content:center;
+    font-size:18px;
+    box-shadow:0 0 22px rgba(34,197,94,0.45);
+  }
+  .brand-text{ display:flex; flex-direction:column; line-height:1.1; }
+  .brand-text b{ font-size:16px; font-weight:650; letter-spacing:0.2px; }
+  .status{
+    display:flex; align-items:center; gap:6px;
+    font-size:11px; color:var(--mint); font-weight:600; letter-spacing:0.4px;
+    margin-top:2px;
+  }
+  .status .pulse{
+    width:6px; height:6px; border-radius:50%; background:var(--emerald-2);
+    box-shadow:0 0 8px var(--emerald-2);
+    animation:pulse 2s ease-in-out infinite;
+  }
+  @keyframes pulse{
+    0%,100%{ opacity:1; transform:scale(1); }
+    50%{ opacity:0.5; transform:scale(0.75); }
+  }
+
+  .navlinks{ display:flex; gap:34px; }
+  .navlinks span{
+    font-size:14px; color:var(--muted); cursor:default; position:relative;
+    transition:color 0.25s var(--ease);
+  }
+  .navlinks span:hover{ color:var(--off-white); }
+  .navlinks span::after{
+    content:''; position:absolute; left:0; bottom:-6px; width:0; height:1px;
+    background:var(--emerald-2); transition:width 0.3s var(--ease);
+  }
+  .navlinks span:hover::after{ width:100%; }
+
+  @media (max-width:760px){
+    .navlinks{ display:none; }
+  }
+
+  /* ---------- Hero ---------- */
+  .hero{
+    padding:96px 28px 40px;
+    text-align:center;
+  }
+  .badge{
+    display:inline-flex; align-items:center; gap:8px;
+    padding:8px 18px; border-radius:999px;
+    background:var(--panel); border:1px solid var(--panel-border);
+    font-size:12.5px; color:var(--mint); letter-spacing:0.3px;
+    margin-bottom:30px;
+    animation:rise 0.7s var(--ease) both;
+  }
+  h1.hero-title{
+    font-size:clamp(38px, 6.6vw, 74px);
+    line-height:1.05;
+    font-weight:700;
+    letter-spacing:-1.5px;
+    margin:0 0 22px;
+    animation:rise 0.7s var(--ease) both 0.08s;
+  }
+  .grad-text{
+    background:linear-gradient(100deg, var(--emerald-2), var(--teal) 60%, var(--mint));
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .hero-sub{
+    max-width:620px; margin:0 auto 46px;
+    font-size:17px; line-height:1.65; color:var(--muted);
+    animation:rise 0.7s var(--ease) both 0.16s;
+  }
+  @keyframes rise{
+    from{ opacity:0; transform:translateY(16px); }
+    to{ opacity:1; transform:translateY(0); }
+  }
+
+  /* ---------- Ask box ---------- */
+  .ask-shell{
+    max-width:720px; margin:0 auto;
+    animation:rise 0.7s var(--ease) both 0.24s;
+  }
+  .ask-box{
+    display:flex; align-items:center; gap:10px;
+    padding:9px 9px 9px 20px;
+    border-radius:20px;
+    background:rgba(255,255,255,0.045);
+    border:1px solid rgba(255,255,255,0.1);
+    backdrop-filter:blur(20px);
+    box-shadow:0 20px 60px -20px rgba(0,0,0,0.6);
+    transition:border-color 0.3s var(--ease), box-shadow 0.3s var(--ease);
+  }
+  .ask-box:focus-within{
+    border-color:rgba(52,211,153,0.55);
+    box-shadow:0 0 0 4px rgba(34,197,94,0.12), 0 20px 60px -20px rgba(0,0,0,0.6);
+  }
+  .ask-icon{ flex:0 0 auto; color:var(--emerald-2); display:flex; }
+  #question{
+    flex:1; background:transparent; border:none; outline:none;
+    color:var(--off-white); font-size:16px; padding:12px 0;
+    font-family:inherit;
+  }
+  #question::placeholder{ color:#6b8578; }
+
+  .send-btn{
+    flex:0 0 auto; width:46px; height:46px; border-radius:14px; border:none;
+    background:linear-gradient(135deg, var(--emerald), var(--teal));
+    color:#04140c; display:flex; align-items:center; justify-content:center;
+    cursor:pointer; box-shadow:0 6px 20px -4px rgba(34,197,94,0.55);
+    transition:transform 0.25s var(--ease), box-shadow 0.25s var(--ease), opacity 0.25s var(--ease);
+  }
+  .send-btn:hover:not(:disabled){ transform:translateY(-2px) scale(1.03); box-shadow:0 10px 26px -4px rgba(34,197,94,0.7); }
+  .send-btn:active:not(:disabled){ transform:translateY(0) scale(0.97); }
+  .send-btn:disabled{ opacity:0.55; cursor:not-allowed; }
+  .send-btn svg{ width:19px; height:19px; }
+
+  .inline-msg{
+    min-height:22px; margin-top:12px; font-size:13px; color:#f0b96b;
+    opacity:0; transform:translateY(-4px); transition:all 0.3s var(--ease);
+  }
+  .inline-msg.show{ opacity:1; transform:translateY(0); }
+
+  /* ---------- Suggestions ---------- */
+  .suggestions{
+    display:grid; grid-template-columns:repeat(4,1fr); gap:12px;
+    max-width:920px; margin:34px auto 0;
+  }
+  .sugg-card{
+    text-align:left; padding:16px 16px; border-radius:16px; cursor:pointer;
+    background:var(--panel); border:1px solid var(--panel-border);
+    transition:transform 0.28s var(--ease), border-color 0.28s var(--ease), background 0.28s var(--ease);
+  }
+  .sugg-card:hover{
+    transform:translateY(-4px);
+    border-color:rgba(52,211,153,0.4);
+    background:rgba(52,211,153,0.06);
+  }
+  .sugg-emoji{ font-size:19px; margin-bottom:8px; display:block; }
+  .sugg-title{ font-size:13px; font-weight:650; color:var(--mint); margin-bottom:5px; }
+  .sugg-q{ font-size:12.5px; color:var(--muted); line-height:1.4; }
+
+  @media (max-width:900px){
+    .suggestions{ grid-template-columns:repeat(2,1fr); }
+  }
+  @media (max-width:560px){
+    .suggestions{ grid-template-columns:1fr; }
+  }
+
+  /* ---------- Answer ---------- */
+  .answer-wrap{
+    max-width:820px; margin:56px auto 0; padding:0 4px;
+    display:none;
+  }
+  .answer-wrap.visible{ display:block; animation:reveal 0.55s var(--ease) both; }
+  @keyframes reveal{
+    from{ opacity:0; transform:translateY(18px) scale(0.985); }
+    to{ opacity:1; transform:translateY(0) scale(1); }
+  }
+  .answer-card{
+    position:relative; border-radius:var(--radius-lg);
+    background:linear-gradient(180deg, rgba(255,255,255,0.05), rgba(255,255,255,0.02));
+    border:1px solid rgba(255,255,255,0.09);
+    padding:30px 32px;
+    overflow:hidden;
+  }
+  .answer-card::before{
+    content:''; position:absolute; inset:-1px; border-radius:inherit; padding:1px;
+    background:linear-gradient(120deg, rgba(52,211,153,0.5), transparent 30%, transparent 70%, rgba(45,212,191,0.5));
+    -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite:xor; mask-composite:exclude;
+    animation:sheen 5s linear infinite; pointer-events:none;
+  }
+  @keyframes sheen{
+    0%{ opacity:0.35; }
+    50%{ opacity:0.85; }
+    100%{ opacity:0.35; }
+  }
+  .answer-head{
+    display:flex; align-items:center; justify-content:space-between;
+    margin-bottom:18px; padding-bottom:16px; border-bottom:1px solid rgba(255,255,255,0.07);
+  }
+  .answer-head h3{ margin:0; font-size:15px; font-weight:650; letter-spacing:0.2px; }
+  .ai-tag{
+    display:flex; align-items:center; gap:6px; font-size:11px; color:var(--emerald-2);
+    letter-spacing:0.4px; font-weight:600;
+  }
+  .ai-tag .pulse{ width:6px; height:6px; border-radius:50%; background:var(--emerald-2); box-shadow:0 0 8px var(--emerald-2); animation:pulse 2s ease-in-out infinite; }
+  #answer{
+    font-size:15.5px; line-height:1.75; color:#dceee4; white-space:pre-wrap;
+  }
+
+  .loading{
+    display:flex; align-items:center; gap:12px; color:var(--muted); font-size:14.5px;
+  }
+  .spinner{
+    width:18px; height:18px; border-radius:50%;
+    border:2px solid rgba(52,211,153,0.25); border-top-color:var(--emerald-2);
+    animation:spin 0.8s linear infinite;
+  }
+  @keyframes spin{ to{ transform:rotate(360deg); } }
+
+  .error-card{
+    border-radius:var(--radius-lg); padding:28px 30px;
+    background:rgba(240,80,80,0.06); border:1px solid rgba(240,80,80,0.28);
+  }
+  .error-card b{ display:block; font-size:15.5px; margin-bottom:6px; color:#ffb4b4; }
+  .error-card span{ font-size:13.5px; color:#d9a3a3; line-height:1.5; }
+
+  /* ---------- Features ---------- */
+  .section{ padding:96px 28px 20px; }
+  .section-title{
+    text-align:center; font-size:clamp(28px,4vw,38px); font-weight:700;
+    letter-spacing:-0.6px; margin:0 0 12px;
+  }
+  .section-sub{
+    text-align:center; color:var(--muted); font-size:15px; margin:0 auto 52px; max-width:480px;
+  }
+  .feat-grid{
+    display:grid; grid-template-columns:repeat(4,1fr); gap:18px;
+    max-width:1180px; margin:0 auto;
+  }
+  .feat-card{
+    position:relative; padding:26px 22px; border-radius:var(--radius-md);
+    background:var(--panel); border:1px solid var(--panel-border);
+    transition:transform 0.3s var(--ease), border-color 0.3s var(--ease), box-shadow 0.3s var(--ease);
+    overflow:hidden;
+  }
+  .feat-card:hover{
+    transform:translateY(-6px);
+    border-color:rgba(52,211,153,0.4);
+    box-shadow:0 20px 40px -18px rgba(34,197,94,0.35);
+  }
+  .feat-num{ font-size:12px; color:#5e7d6d; font-weight:650; letter-spacing:1px; margin-bottom:20px; }
+  .feat-icon{
+    width:42px; height:42px; border-radius:12px; margin-bottom:16px;
+    display:flex; align-items:center; justify-content:center;
+    background:linear-gradient(135deg, rgba(34,197,94,0.18), rgba(45,212,191,0.1));
+    color:var(--emerald-2);
+  }
+  .feat-icon svg{ width:20px; height:20px; }
+  .feat-card h4{ font-size:15.5px; margin:0 0 8px; font-weight:650; letter-spacing:0.1px; }
+  .feat-card p{ font-size:13px; color:var(--muted); margin:0; line-height:1.55; }
+
+  @media (max-width:900px){
+    .feat-grid{ grid-template-columns:repeat(2,1fr); }
+  }
+  @media (max-width:560px){
+    .feat-grid{ grid-template-columns:1fr; }
+  }
+
+  /* ---------- Stats bar ---------- */
+  .stats-band{
+    margin:96px auto 0; max-width:1180px; padding:0 28px 96px;
+  }
+  .stats-inner{
+    border-radius:var(--radius-lg);
+    background:linear-gradient(135deg, rgba(15,61,46,0.5), rgba(13,21,18,0.4));
+    border:1px solid rgba(255,255,255,0.07);
+    padding:38px 40px;
+    display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:28px;
+  }
+  .stats-label{ font-size:16px; font-weight:600; color:var(--off-white); max-width:220px; line-height:1.4; }
+  .stats-metrics{ display:flex; gap:44px; flex-wrap:wrap; }
+  .metric b{ display:block; font-size:12px; color:var(--emerald-2); letter-spacing:0.6px; margin-bottom:5px; }
+  .metric span{ font-size:12.5px; color:var(--muted); }
+
+  /* ---------- Footer ---------- */
+  footer{
+    text-align:center; padding:50px 28px 60px; border-top:1px solid rgba(255,255,255,0.06);
+  }
+  footer .f-brand{ font-size:15px; font-weight:650; margin-bottom:6px; }
+  footer .f-line{ font-size:13px; color:var(--muted); margin-bottom:16px; }
+  footer .f-tags{ font-size:11.5px; color:#4d6659; letter-spacing:0.4px; }
+
+  @media (max-width:640px){
+    .hero{ padding:70px 20px 30px; }
+    .section{ padding:64px 20px 10px; }
+    .stats-band{ padding:0 20px 64px; }
+    .stats-inner{ padding:28px 24px; flex-direction:column; align-items:flex-start; }
+    .answer-card, .error-card{ padding:22px 20px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="bg">
+  <div class="orb orb1"></div>
+  <div class="orb orb2"></div>
+  <div class="orb orb3"></div>
+  <div class="particles" id="particles"></div>
+</div>
+
+<header>
+  <div class="nav">
+    <div class="brand">
+      <div class="brand-mark">🌱</div>
+      <div class="brand-text">
+        <b>Environmental AI</b>
+        <div class="status"><span class="pulse"></span> AI SYSTEM ONLINE</div>
+      </div>
+    </div>
+    <div class="navlinks">
+      <span>Knowledge Base</span>
+      <span>Environmental Intelligence</span>
+      <span>AI Assistant</span>
+    </div>
+  </div>
+</header>
+
+<section class="hero">
+  <div class="badge">🌍 AI-POWERED ENVIRONMENTAL INTELLIGENCE</div>
+  <h1 class="hero-title">Understand Nature.<br><span class="grad-text">Make Better Decisions.</span></h1>
+  <p class="hero-sub">Ask questions about soil, biodiversity, land use, climate, ecosystems, and environmental conditions — powered by an intelligent knowledge system.</p>
+
+  <div class="ask-shell">
+    <div class="ask-box">
+      <span class="ask-icon">
+        <svg viewBox="0 0 24 24" fill="none" width="20" height="20"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.8"/><path d="M21 21L16.65 16.65" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </span>
+      <input id="question" type="text" placeholder="Ask anything about the environment..." autocomplete="off">
+      <button class="send-btn" id="sendBtn" onclick="ask()" aria-label="Send question">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M5 12H19M19 12L13 6M19 12L13 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+    <div class="inline-msg" id="inlineMsg"></div>
+  </div>
+
+  <div class="suggestions">
+    <div class="sugg-card" onclick="useSuggestion('What soil conditions are best for biodiversity?')">
+      <span class="sugg-emoji">🌱</span>
+      <div class="sugg-title">Soil Health</div>
+      <div class="sugg-q">What soil conditions are best for biodiversity?</div>
+    </div>
+    <div class="sugg-card" onclick="useSuggestion('How can I improve biodiversity on agricultural land?')">
+      <span class="sugg-emoji">🌳</span>
+      <div class="sugg-title">Biodiversity</div>
+      <div class="sugg-q">How can I improve biodiversity on agricultural land?</div>
+    </div>
+    <div class="sugg-card" onclick="useSuggestion('How does climate affect ecosystem health?')">
+      <span class="sugg-emoji">🌦️</span>
+      <div class="sugg-title">Climate</div>
+      <div class="sugg-q">How does climate affect ecosystem health?</div>
+    </div>
+    <div class="sugg-card" onclick="useSuggestion('What factors indicate healthy water quality?')">
+      <span class="sugg-emoji">💧</span>
+      <div class="sugg-title">Water</div>
+      <div class="sugg-q">What factors indicate healthy water quality?</div>
+    </div>
+  </div>
+
+  <div class="answer-wrap" id="answerWrap"></div>
+</section>
+
+<section class="section">
+  <h2 class="section-title">Environmental Intelligence</h2>
+  <p class="section-sub">Core domains the assistant reasons across.</p>
+  <div class="feat-grid">
+    <div class="feat-card">
+      <div class="feat-num">01</div>
+      <div class="feat-icon">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M12 2C12 2 6 8 6 13a6 6 0 0012 0c0-5-6-11-6-11z" stroke="currentColor" stroke-width="1.7"/></svg>
+      </div>
+      <h4>Soil Health</h4>
+      <p>pH • Organic Carbon • Moisture</p>
+    </div>
+    <div class="feat-card">
+      <div class="feat-num">02</div>
+      <div class="feat-icon">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M12 3v18M12 3c-3 2-5 4-5 7s2 4 5 4M12 3c3 2 5 4 5 7s-2 4-5 4" stroke="currentColor" stroke-width="1.7"/></svg>
+      </div>
+      <h4>Biodiversity</h4>
+      <p>Species • Habitat • Ecosystem Health</p>
+    </div>
+    <div class="feat-card">
+      <div class="feat-num">03</div>
+      <div class="feat-icon">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M3 20h18M5 20V10l4-3 4 3v10M13 20v-6l4-2 4 2v6" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+      </div>
+      <h4>Land &amp; Ecosystems</h4>
+      <p>Land Use • Vegetation • Restoration</p>
+    </div>
+    <div class="feat-card">
+      <div class="feat-num">04</div>
+      <div class="feat-icon">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.7"/></svg>
+      </div>
+      <h4>Climate</h4>
+      <p>Temperature • Rainfall • Climate Risk</p>
+    </div>
+  </div>
+</section>
+
+<div class="stats-band">
+  <div class="stats-inner">
+    <div class="stats-label">Knowledge-driven environmental reasoning</div>
+    <div class="stats-metrics">
+      <div class="metric"><b>SOIL</b><span>pH • Carbon • Moisture</span></div>
+      <div class="metric"><b>CLIMATE</b><span>Temperature • Rainfall</span></div>
+      <div class="metric"><b>BIODIVERSITY</b><span>Species • Habitat</span></div>
+      <div class="metric"><b>LAND</b><span>Land Use • Vegetation</span></div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <div class="f-brand">🌱 Environmental AI Assistant</div>
+  <div class="f-line">Built for smarter environmental decisions.</div>
+  <div class="f-tags">AI • RAG • Environmental Intelligence</div>
+</footer>
+
+<script>
+  // ambient floating particles
+  (function(){
+    const container = document.getElementById('particles');
+    const count = 22;
+    for(let i=0;i<count;i++){
+      const dot = document.createElement('div');
+      dot.className = 'dot';
+      dot.style.left = Math.random()*100 + '%';
+      dot.style.bottom = '-10px';
+      dot.style.animationDuration = (14 + Math.random()*14) + 's';
+      dot.style.animationDelay = (Math.random()*14) + 's';
+      dot.style.opacity = (0.2 + Math.random()*0.4).toFixed(2);
+      container.appendChild(dot);
+    }
+  })();
+
+  const questionEl = document.getElementById('question');
+  const sendBtn = document.getElementById('sendBtn');
+  const answerWrap = document.getElementById('answerWrap');
+  const inlineMsg = document.getElementById('inlineMsg');
+
+  function useSuggestion(text){
+    questionEl.value = text;
+    questionEl.focus();
+    ask();
+  }
+
+  function showInlineMsg(text){
+    inlineMsg.textContent = text;
+    inlineMsg.classList.add('show');
+    setTimeout(()=> inlineMsg.classList.remove('show'), 2600);
+  }
+
+  function renderLoading(){
+    answerWrap.innerHTML = `
+      <div class="answer-card">
+        <div class="answer-head">
+          <h3>Environmental Intelligence</h3>
+          <div class="ai-tag"><span class="pulse"></span> AI ANALYSIS</div>
+        </div>
+        <div class="loading"><div class="spinner"></div> Analyzing environmental knowledge...</div>
+      </div>`;
+    answerWrap.classList.add('visible');
+  }
+
+  function renderAnswer(text){
+    answerWrap.innerHTML = `
+      <div class="answer-card">
+        <div class="answer-head">
+          <h3>Environmental Intelligence</h3>
+          <div class="ai-tag"><span class="pulse"></span> AI ANALYSIS</div>
+        </div>
+        <div id="answer"></div>
+      </div>`;
+    document.getElementById('answer').innerText = text;
+    answerWrap.classList.remove('visible');
+    void answerWrap.offsetWidth;
+    answerWrap.classList.add('visible');
+    answerWrap.scrollIntoView({ behavior:'smooth', block:'center' });
+  }
+
+  function renderError(){
+    answerWrap.innerHTML = `
+      <div class="error-card">
+        <b>Unable to connect to the environmental intelligence system.</b>
+        <span>Please check that the backend server is running and try again.</span>
+      </div>`;
+    answerWrap.classList.remove('visible');
+    void answerWrap.offsetWidth;
+    answerWrap.classList.add('visible');
+    answerWrap.scrollIntoView({ behavior:'smooth', block:'center' });
+  }
+
+  async function ask(){
+    const question = questionEl.value.trim();
+
+    if(!question){
+      showInlineMsg('Ask an environmental question to begin.');
+      return;
+    }
+
+    sendBtn.disabled = true;
+    renderLoading();
+
+    try{
+      const response = await fetch("/ask", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          question: question
+        })
+      });
+
+      const data = await response.json();
+      renderAnswer(data.answer);
+    }catch(err){
+      renderError();
+    }finally{
+      sendBtn.disabled = false;
+    }
+  }
+
+  questionEl.addEventListener('keydown', function(e){
+    if(e.key === 'Enter'){
+      e.preventDefault();
+      ask();
+    }
+  });
+</script>
+
+</body>
+</html>
